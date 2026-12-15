@@ -3,6 +3,7 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  Title="批量按主标签无损导出" Width="560" Height="390"
+                 Icon="pack://application:,,,/Assets/app.ico"
                  WindowStartupLocation="CenterOwner" Background="#0C0D10"
                  ExtendsContentIntoTitleBar="True" WindowCornerPreference="Round" ResizeMode="NoResize">
     <Grid>

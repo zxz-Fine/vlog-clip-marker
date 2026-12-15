@@ -9,6 +9,7 @@
     <PlatformTarget>x64</PlatformTarget>
     <AssemblyName>ClipMarker</AssemblyName>
     <RootNamespace>ClipMarker</RootNamespace>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 
@@ -16,6 +17,11 @@
     <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.3.2" />
     <PackageReference Include="WPF-UI" Version="4.3.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\app_icon.png" />
   </ItemGroup>
 
   <ItemGroup>

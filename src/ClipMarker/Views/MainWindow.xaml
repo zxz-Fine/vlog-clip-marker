@@ -4,6 +4,7 @@
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:ctrl="clr-namespace:ClipMarker.Controls"
                  Title="ClipMarker Studio" Width="1480" Height="880"
+                 Icon="pack://application:,,,/Assets/app.ico"
                  MinWidth="1040" MinHeight="680"
                  FontFamily="Microsoft YaHei UI"
                  WindowStartupLocation="CenterScreen"
@@ -22,9 +23,8 @@
         <ui:TitleBar Grid.Row="0" Height="42" Padding="14,0,0,0" Background="#0C0D10">
             <ui:TitleBar.Header>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Background="#1B1B1F" BorderBrush="#2E2E35" BorderThickness="1" CornerRadius="7" Padding="6,4" Margin="0,0,10,0">
-                        <ui:SymbolIcon Symbol="VideoClip20" Foreground="#3B82F6" FontSize="15"/>
-                    </Border>
+                    <Image Source="pack://application:,,,/Assets/app_icon.png" Width="22" Height="22"
+                           RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,9,0"/>
                     <TextBlock Text="ClipMarker" Foreground="#F3F4F6" FontWeight="SemiBold" FontSize="13.5" VerticalAlignment="Center"/>
                     <TextBlock x:Name="TitleVideoName" Text="  /  Vlog 素材工作台" Foreground="#6B7280" FontSize="12" VerticalAlignment="Center"/>
                 </StackPanel>

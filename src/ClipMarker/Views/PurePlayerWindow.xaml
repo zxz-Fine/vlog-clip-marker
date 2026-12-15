@@ -3,6 +3,7 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  Title="ClipMarker 极速播放" Width="1080" Height="660"
+                 Icon="pack://application:,,,/Assets/app.ico"
                  MinWidth="640" MinHeight="420" FontFamily="Microsoft YaHei UI"
                  WindowStartupLocation="CenterScreen"
                  ExtendsContentIntoTitleBar="True"
