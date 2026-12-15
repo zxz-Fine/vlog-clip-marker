@@ -1,0 +1,23 @@
+# Build & .NET artifacts
+bin/
+obj/
+*.user
+*.suo
+*.pdb
+
+# Large native binaries (distributed via GitHub Releases)
+libs/*.dll
+libs/*.7z
+libs/*.zip
+
+# Local user data, DB, settings, exports & docs excluded from repo
+data/
+exports/
+settings.json
+需求文档.md
+
+# IDE & OS
+.vs/
+.vscode/
+Thumbs.db
+Desktop.ini

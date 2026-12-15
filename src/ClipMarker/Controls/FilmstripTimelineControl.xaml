@@ -1,0 +1,41 @@
+<UserControl x:Class="ClipMarker.Controls.FilmstripTimelineControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent">
+    <Grid x:Name="TimelineRoot" Background="Transparent"
+          MouseMove="Root_MouseMove"
+          MouseLeftButtonUp="Root_MouseUp"
+          LostMouseCapture="Root_LostCapture"
+          SizeChanged="Timeline_SizeChanged">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="20"/>
+            <RowDefinition Height="56"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Row 0: Clickable Time Ruler -->
+        <Canvas x:Name="RulerCanvas" Grid.Row="0" Background="Transparent" Cursor="Hand"
+                MouseLeftButtonDown="ScrubArea_MouseDown" ClipToBounds="True"/>
+
+        <!-- Row 1: Full-Width Filmstrip + Active Amber Trim Overlay -->
+        <Border Grid.Row="1" Background="#0D0F13" BorderBrush="#262B36" BorderThickness="1"
+                CornerRadius="8" ClipToBounds="True">
+            <Grid x:Name="FilmstripHost" Background="Transparent" Cursor="Hand"
+                  MouseLeftButtonDown="ScrubArea_MouseDown">
+                <UniformGrid x:Name="FramesGrid" Rows="1" Columns="16" IsHitTestVisible="False"/>
+                <Canvas x:Name="FilmOverlayCanvas" ClipToBounds="True"/>
+            </Grid>
+        </Border>
+
+        <!-- Row 2: Vertically Stacked Multi-Lane Tracks (Overlapping clips never collide!) -->
+        <ScrollViewer x:Name="LanesScroller" Grid.Row="2" Margin="0,8,0,0"
+                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Canvas x:Name="LanesCanvas" MinHeight="44" Background="Transparent"
+                    MouseLeftButtonDown="ScrubArea_MouseDown"/>
+        </ScrollViewer>
+
+        <!-- Single Unified Full-Height Playhead (Zero broken double lines!) -->
+        <Canvas x:Name="PlayheadCanvas" Grid.Row="0" Grid.RowSpan="3"
+                IsHitTestVisible="False" ClipToBounds="True"/>
+    </Grid>
+</UserControl>
