@@ -7,7 +7,8 @@ namespace ClipMarker.Services;
 
 public sealed class IpcOpenPayload
 {
-    public string Action { get; set; } = "open_file"; // open_file | open_dir
+    // play_file: 纯播放窗打开视频 | open_file: 切入主界面定位 | open_dir: 扫描目录
+    public string Action { get; set; } = "open_file";
     public string Path { get; set; } = string.Empty;
     public long PositionMs { get; set; }
 }

@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
+using ClipMarker.Data;
 using ClipMarker.Models;
 
 namespace ClipMarker.Views;
@@ -9,6 +10,7 @@ public partial class MainWindow
 {
     private void OpenVideo(VideoItem video, long startMs)
     {
+        _noteOwnerSegmentId = null;
         _currentVideo = video;
         _currentSegment = null;
         ResetMarkInState();
@@ -121,7 +123,11 @@ public partial class MainWindow
         InspectorEmptyState.Visibility = Visibility.Collapsed;
         InspectorEditor.Visibility = Visibility.Visible;
         InspectorHeader.Text = $"片段 {_currentSegment.TimeRangeText}";
+        // 先标记归属片段并抑制 LostFocus，避免程序化赋值把备注写串到新片段
+        _noteOwnerSegmentId = _currentSegment.Id;
+        _suppressNoteSave = true;
         NoteBox.Text = _currentSegment.Note;
+        _suppressNoteSave = false;
         PrimaryTagHint.Text = $"主标签：{(string.IsNullOrWhiteSpace(_currentSegment.PrimaryTagName) ? "未分类" : _currentSegment.PrimaryTagName)}";
         UpdateStarIcons(_currentSegment.Star);
         RefreshTagFiltersAndPresets();
@@ -168,7 +174,8 @@ public partial class MainWindow
         if (_currentVideo == null || !_markInMs.HasValue) return;
         long outMs = (long)(_player.CurrentTimeSec * 1000);
         long inMs = _markInMs.Value;
-        if (Math.Abs(outMs - inMs) < 300) outMs = inMs + 1000;
+        if (outMs - inMs < DatabaseService.MinSegmentDurationMs)
+            outMs = inMs + DatabaseService.MinSegmentDurationMs;
 
         var id = _db.AddSegment(_currentVideo.Id, inMs, outMs);
         ResetMarkInState();

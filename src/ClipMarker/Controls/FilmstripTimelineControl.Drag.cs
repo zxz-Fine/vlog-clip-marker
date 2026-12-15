@@ -62,7 +62,7 @@ public partial class FilmstripTimelineControl
         {
             double x1 = Math.Clamp(seg.StartMs / _durationMs * w, 0, w);
             double x2 = Math.Clamp(seg.EndMs / _durationMs * w, 0, w);
-            double segW = Math.Max(54, x2 - x1);
+            double segW = Math.Max(36, x2 - x1);
             if (x1 + segW > w) x1 = Math.Max(0, w - segW);
 
             bool isSel = seg.Id == _selectedSegmentId;
@@ -70,12 +70,13 @@ public partial class FilmstripTimelineControl
             var bodyBg = isSel ? new SolidColorBrush(Color.FromArgb(56, 59, 130, 246)) : new SolidColorBrush(Color.FromArgb(36, 113, 113, 122));
 
             var grid = new Grid { Width = segW, Height = laneH };
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(11) });
+            const double handleW = 8;
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(handleW) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(11) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(handleW) });
 
-            var leftH = BuildGrabHandle(11, laneH, accent, new CornerRadius(6, 0, 0, 6));
-            var rightH = BuildGrabHandle(11, laneH, accent, new CornerRadius(0, 6, 6, 0));
+            var leftH = BuildGrabHandle(handleW, laneH, accent, new CornerRadius(6, 0, 0, 6));
+            var rightH = BuildGrabHandle(handleW, laneH, accent, new CornerRadius(0, 6, 6, 0));
             AttachHandleStart(leftH, seg, DragMode.LeftHandle);
             AttachHandleStart(rightH, seg, DragMode.RightHandle);
 
@@ -88,7 +89,7 @@ public partial class FilmstripTimelineControl
                 {
                     Text = labelText, Foreground = Brushes.White, FontSize = 11.5,
                     FontWeight = isSel ? FontWeights.SemiBold : FontWeights.Normal,
-                    VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(7, 0, 7, 0),
+                    VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 4, 0),
                     TextTrimming = TextTrimming.CharacterEllipsis
                 }
             };
@@ -168,10 +169,11 @@ public partial class FilmstripTimelineControl
         }
         else if (_dragSegment != null)
         {
+            const long minDur = 500;
             if (_dragMode == DragMode.LeftHandle)
-                _dragSegment.StartMs = Math.Clamp(ms, 0, Math.Max(0, _dragSegment.EndMs - 300));
+                _dragSegment.StartMs = Math.Clamp(ms, 0, Math.Max(0, _dragSegment.EndMs - minDur));
             else if (_dragMode == DragMode.RightHandle)
-                _dragSegment.EndMs = Math.Clamp(ms, Math.Min((long)_durationMs, _dragSegment.StartMs + 300), (long)_durationMs);
+                _dragSegment.EndMs = Math.Clamp(ms, Math.Min((long)_durationMs, _dragSegment.StartMs + minDur), (long)_durationMs);
 
             _currentMs = _dragMode == DragMode.LeftHandle ? _dragSegment.StartMs : _dragSegment.EndMs;
             RenderFilmOverlay();

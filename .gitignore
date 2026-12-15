@@ -18,6 +18,7 @@ libs/*.zip
 exports/
 settings.json
 需求文档.md
+问题清单.md
 
 # IDE & OS
 .vs/

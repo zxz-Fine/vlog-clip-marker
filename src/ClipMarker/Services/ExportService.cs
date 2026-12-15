@@ -115,10 +115,36 @@ public sealed class ExportService
         {
             using var p = Process.Start(psi);
             if (p == null) return false;
-            await p.WaitForExitAsync(ct);
+            try
+            {
+                await p.WaitForExitAsync(ct);
+            }
+            catch (OperationCanceledException)
+            {
+                TryKill(p);
+                TryDelete(output);
+                throw;
+            }
             return p.ExitCode == 0 && File.Exists(output);
         }
+        catch (OperationCanceledException) { throw; }
         catch { return false; }
+    }
+
+    private static void TryKill(Process p)
+    {
+        try
+        {
+            if (!p.HasExited) p.Kill(entireProcessTree: true);
+            p.WaitForExit(2000);
+        }
+        catch { }
+    }
+
+    private static void TryDelete(string path)
+    {
+        try { if (File.Exists(path)) File.Delete(path); }
+        catch { }
     }
 
     private static string BuildFileName(string template, SegmentItem seg, int idx, string tag)

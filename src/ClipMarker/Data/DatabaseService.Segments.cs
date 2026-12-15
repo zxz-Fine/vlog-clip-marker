@@ -5,9 +5,13 @@ namespace ClipMarker.Data;
 
 public sealed partial class DatabaseService
 {
+    // 片段最短时长 500ms：所有入库片段统一遵守，避免零长/极短片段
+    public const long MinSegmentDurationMs = 500;
+
     public long AddSegment(long videoId, long startMs, long endMs, int star = 0, string note = "")
     {
         if (endMs < startMs) (startMs, endMs) = (endMs, startMs);
+        if (endMs - startMs < MinSegmentDurationMs) endMs = startMs + MinSegmentDurationMs;
         using var conn = Open();
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
@@ -26,6 +30,7 @@ public sealed partial class DatabaseService
     public void UpdateSegment(long segId, long startMs, long endMs, int star, long? primaryTagId, string note)
     {
         if (endMs < startMs) (startMs, endMs) = (endMs, startMs);
+        if (endMs - startMs < MinSegmentDurationMs) endMs = startMs + MinSegmentDurationMs;
         using var conn = Open();
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
@@ -37,6 +42,16 @@ public sealed partial class DatabaseService
         cmd.Parameters.AddWithValue("$e", endMs);
         cmd.Parameters.AddWithValue("$st", Math.Clamp(star, 0, 5));
         cmd.Parameters.AddWithValue("$pt", (object?)primaryTagId ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$n", note ?? "");
+        cmd.Parameters.AddWithValue("$id", segId);
+        cmd.ExecuteNonQuery();
+    }
+
+    public void UpdateSegmentNote(long segId, string note)
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "UPDATE segment SET note = $n WHERE id = $id;";
         cmd.Parameters.AddWithValue("$n", note ?? "");
         cmd.Parameters.AddWithValue("$id", segId);
         cmd.ExecuteNonQuery();
@@ -72,9 +87,10 @@ public sealed partial class DatabaseService
             ins.ExecuteNonQuery();
         }
 
+        // Bug9: 回退主标签时按 tag.sort_order 选，避免依赖调用方传入列表顺序导致导出分类漂移
         long? effectivePrimary = primaryTagId.HasValue && tagIds.Contains(primaryTagId.Value)
             ? primaryTagId
-            : (tagIds.Count > 0 ? tagIds[0] : null);
+            : PickPrimaryBySortOrder(conn, tx, tagIds);
 
         using var upd = conn.CreateCommand();
         upd.Transaction = tx;
@@ -83,6 +99,16 @@ public sealed partial class DatabaseService
         upd.Parameters.AddWithValue("$sid", segId);
         upd.ExecuteNonQuery();
         tx.Commit();
+    }
+
+    private static long? PickPrimaryBySortOrder(SqliteConnection conn, SqliteTransaction tx, List<long> tagIds)
+    {
+        if (tagIds.Count == 0) return null;
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "SELECT id FROM tag WHERE id IN (" + string.Join(",", tagIds.Distinct()) + ") ORDER BY sort_order ASC, id ASC LIMIT 1;";
+        var result = cmd.ExecuteScalar();
+        return result is long id ? id : null;
     }
 
     public void MarkSegmentExported(long segId)

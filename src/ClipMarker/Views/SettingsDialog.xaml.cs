@@ -64,10 +64,39 @@ public partial class SettingsDialog : FluentWindow
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
-        _settings.DataDirectory = DataDirBox.Text.Trim();
+        var oldDataDir = _settings.DataDirectory;
+        var newDataDir = DataDirBox.Text.Trim();
+        var cacheChanged = !string.Equals(_settings.CacheDirectory, CacheDirBox.Text.Trim(), StringComparison.OrdinalIgnoreCase);
+        var dataDirChanged = !string.IsNullOrWhiteSpace(newDataDir)
+            && !string.Equals(oldDataDir, newDataDir, StringComparison.OrdinalIgnoreCase);
+
+        // Bug4: 数据库目录变更时迁移旧库，避免重启后标记"丢失"
+        if (dataDirChanged)
+        {
+            try
+            {
+                _db.MigrateTo(newDataDir);
+            }
+            catch (Exception ex)
+            {
+                HintText.Text = $"数据库迁移失败，已保留原目录: {ex.Message}";
+                System.Windows.MessageBox.Show(
+                    $"数据库迁移失败，数据库目录保持不变。\n{ex.Message}", "迁移失败",
+                    System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                return;
+            }
+        }
+
+        _settings.DataDirectory = newDataDir;
         _settings.CacheDirectory = CacheDirBox.Text.Trim();
         _settings.FfmpegPath = FfmpegBox.Text.Trim();
         _settings.Save();
+
+        // 迁移后当前进程仍连着旧库，必须提示重启，否则新标记仍写入旧路径
+        if (dataDirChanged)
+            HintText.Text = "数据库已迁移，请重启程序后新目录生效";
+        else if (cacheChanged)
+            HintText.Text = "缓存目录已变更，缩略图将在下次扫描时重新生成";
 
         var exe = Environment.ProcessPath ?? "";
         if (!string.IsNullOrEmpty(exe))

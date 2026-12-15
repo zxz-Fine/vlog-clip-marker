@@ -64,10 +64,12 @@ public sealed partial class DatabaseService
         if (list.Count == 0) return list;
         var map = list.ToDictionary(s => s.Id);
         using var tcmd = conn.CreateCommand();
+        // Bug9: 显式排序，保证 Tags[0] 与界面"首个标签为主标签"的规则一致
         tcmd.CommandText = $"""
             SELECT st.segment_id, t.id, t.name, t.is_preset, t.sort_order
             FROM segment_tag st JOIN tag t ON t.id = st.tag_id
-            WHERE st.segment_id IN ({string.Join(",", map.Keys)});
+            WHERE st.segment_id IN ({string.Join(",", map.Keys)})
+            ORDER BY t.sort_order ASC, t.id ASC;
             """;
         using var tr = tcmd.ExecuteReader();
         while (tr.Read())

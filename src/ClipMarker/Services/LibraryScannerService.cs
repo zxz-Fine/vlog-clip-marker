@@ -49,7 +49,10 @@ public sealed class LibraryScannerService
                 if (existingByPath.TryGetValue(f, out var old) && old.Size == fi.Length && !old.IsOffline
                     && old.DurationMs > 0 && !string.IsNullOrEmpty(old.ThumbPath) && File.Exists(old.ThumbPath))
                 {
-                    continue; // Fast incremental skip
+                    // Bug8: 大小相同不代表内容相同（覆盖保存/重新导出），加指纹比对再决定是否跳过
+                    if (!string.IsNullOrEmpty(old.Fingerprint)
+                        && string.Equals(old.Fingerprint, FingerprintService.Compute(f), StringComparison.OrdinalIgnoreCase))
+                        continue; // Fast incremental skip
                 }
 
                 var fp = FingerprintService.Compute(f);
@@ -85,7 +88,7 @@ public sealed class LibraryScannerService
                 var thumb = await _probe.GenerateThumbnailAsync(item.Path, item.Fp, _cacheDir, dur, ct);
                 _db.SetVideoThumbAndMeta(item.Id, dur, meta?.Width ?? 0, meta?.Height ?? 0, thumb, meta?.CreationTime);
                 int cur = Interlocked.Increment(ref done);
-                if (cur % 8 == 0 || cur == needProbe.Count)
+                if (cur % 20 == 0 || cur == needProbe.Count)
                 {
                     progress?.Report($"生成缩略图 {cur}/{needProbe.Count}");
                     onItemUpdated?.Invoke();

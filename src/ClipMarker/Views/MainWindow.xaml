@@ -71,94 +71,94 @@
                     <ColumnDefinition Width="290" MinWidth="240" MaxWidth="440"/>
                 </Grid.ColumnDefinitions>
 
-                <!-- LEFT PANE: Slim Icon Rail + Vertical Scrollable Assets Library -->
+                <!-- LEFT PANE: Top Tab Bar + Clean stacked filters + Assets List -->
                 <Border Grid.Column="0" Background="#121418" BorderBrush="#222630" BorderThickness="1" CornerRadius="12" ClipToBounds="True">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="46"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
+                    <Grid Margin="10">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
 
-                        <!-- Slim Vertical Tool Rail (Only Assets & Global Search; Settings kept top-right only) -->
-                        <Border Grid.Column="0" Background="#0D0D10" BorderBrush="#1F1F25" BorderThickness="0,0,1,0" Padding="4,10">
-                            <StackPanel>
-                                <Button x:Name="TabVideosBtn" Style="{StaticResource LimeActionBtn}" Click="SwitchToVideosTab_Click"
-                                        ToolTip="素材文件" Width="34" Height="34" Padding="0" Margin="0,0,0,6">
-                                    <ui:SymbolIcon Symbol="Folder20" FontSize="16"/>
-                                </Button>
-                                <Button x:Name="TabGlobalBtn" Style="{StaticResource GhostBtn}" Click="SwitchToGlobalTab_Click"
-                                        ToolTip="全局片段检索" Width="34" Height="34" Padding="0">
-                                    <ui:SymbolIcon Symbol="BookmarkMultiple20" FontSize="16"/>
-                                </Button>
-                            </StackPanel>
-                        </Border>
-
-                        <!-- Vertical Scrollable Assets / Global Segments List -->
-                        <Grid Grid.Column="1" Margin="10">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
-                            </Grid.RowDefinitions>
-
-                            <!-- Header with Import & Scan moved to top right next to title -->
-                            <DockPanel Grid.Row="0" Margin="0,0,0,8" LastChildFill="False">
-                                <TextBlock x:Name="LeftPaneTitle" Text="素材库" Foreground="#F4F4F5" FontWeight="SemiBold"
-                                           FontSize="13.5" VerticalAlignment="Center" DockPanel.Dock="Left"/>
-                                <Button Style="{StaticResource StudioBtn}" Click="AddRoot_Click" ToolTip="添加素材目录"
-                                        Padding="8,4" DockPanel.Dock="Right">
-                                    <StackPanel Orientation="Horizontal">
-                                        <ui:SymbolIcon Symbol="FolderAdd20" FontSize="13.5" Margin="0,0,4,0"/>
-                                        <TextBlock Text="导入" FontSize="11.5"/>
+                        <!-- Row 0: Tab bar — 素材库 / 全局片段 (rounded pill container) -->
+                        <Border Grid.Row="0" Background="#0D0F13" BorderBrush="#1F222A" BorderThickness="1"
+                                CornerRadius="9" Margin="0,0,0,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="TabVideosBtn" Grid.Column="0" Style="{StaticResource LimeActionBtn}"
+                                        Click="SwitchToVideosTab_Click" ToolTip="按文件浏览素材"
+                                        Height="32" Margin="3,3,2,3" Padding="0"
+                                        HorizontalContentAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ui:SymbolIcon Symbol="Folder20" FontSize="15" Margin="0,0,7,0"/>
+                                        <TextBlock Text="素材库" FontSize="12.5" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Button>
-                                <Button Style="{StaticResource GhostBtn}" Click="Rescan_Click" ToolTip="增量扫描 MP4"
-                                        Padding="6,4" Margin="0,0,4,0" DockPanel.Dock="Right">
-                                    <ui:SymbolIcon Symbol="ArrowSync20" Foreground="#A1A1AA" FontSize="14"/>
+                                <Button x:Name="TabGlobalBtn" Grid.Column="1" Style="{StaticResource GhostBtn}"
+                                        Click="SwitchToGlobalTab_Click" ToolTip="跨目录检索已标记片段"
+                                        Height="32" Margin="2,3,3,3" Padding="0"
+                                        HorizontalContentAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ui:SymbolIcon Symbol="BookmarkMultiple20" FontSize="15" Margin="0,0,7,0"/>
+                                        <TextBlock Text="全局片段" FontSize="12.5" VerticalAlignment="Center"/>
+                                    </StackPanel>
                                 </Button>
-                            </DockPanel>
+                            </Grid>
+                        </Border>
 
-                            <DockPanel Grid.Row="1" Margin="0,0,0,8">
-                                <CheckBox x:Name="UnreviewedOnlyCheck" Content="仅未审" DockPanel.Dock="Right" Margin="8,0,0,0"
-                                          VerticalAlignment="Center" Checked="FilterChanged" Unchecked="FilterChanged"/>
-                                <ComboBox x:Name="RootsCombo" SelectionChanged="RootsCombo_SelectionChanged"/>
-                            </DockPanel>
+                        <!-- Row 1: 目录选择 + 导入/刷新图标按钮 (仅素材库界面显示) -->
+                        <DockPanel x:Name="DirRow" Grid.Row="1" Margin="0,0,0,8" LastChildFill="True">
+                            <Button Style="{StaticResource GhostBtn}" Click="AddRoot_Click" ToolTip="添加素材目录"
+                                    Width="30" Height="30" Padding="0" DockPanel.Dock="Right" Margin="4,0,0,0" VerticalAlignment="Center">
+                                <ui:SymbolIcon Symbol="FolderAdd20" FontSize="15" Foreground="#A1A1AA"/>
+                            </Button>
+                            <Button Style="{StaticResource GhostBtn}" Click="Rescan_Click" ToolTip="增量扫描 MP4"
+                                    Width="30" Height="30" Padding="0" DockPanel.Dock="Right" Margin="0" VerticalAlignment="Center">
+                                <ui:SymbolIcon Symbol="ArrowSync20" Foreground="#A1A1AA" FontSize="15"/>
+                            </Button>
+                            <ComboBox x:Name="RootsCombo" SelectionChanged="RootsCombo_SelectionChanged"
+                                      VerticalAlignment="Center" Height="32" FontSize="12"/>
+                        </DockPanel>
 
-                            <ui:TextBox x:Name="SearchBox" Grid.Row="2" PlaceholderText="搜索文件名、标签或备注..."
-                                        Icon="{ui:SymbolIcon Search20}" TextChanged="FilterChanged" Margin="0,0,0,8" FontSize="12"/>
+                        <!-- Row 2: 搜索框（仅未审复选仅素材库界面显示） -->
+                        <Grid Grid.Row="2" Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <ui:TextBox x:Name="SearchBox" Grid.Column="0" PlaceholderText="搜索文件名/标签/备注"
+                                        Icon="{ui:SymbolIcon Search20}" TextChanged="FilterChanged" FontSize="12"
+                                        VerticalAlignment="Center"/>
+                            <CheckBox x:Name="UnreviewedOnlyCheck" Content="仅未审" Grid.Column="1" Margin="8,0,0,0"
+                                      VerticalAlignment="Center" Checked="FilterChanged" Unchecked="FilterChanged"/>
+                        </Grid>
 
-                            <!-- Visible Scanning Progress Banner (never looks frozen!) -->
-                            <Border x:Name="ScanProgressBanner" Grid.Row="3" Visibility="Collapsed"
-                                    Background="#1B1B20" BorderBrush="#2E2E36" BorderThickness="1"
-                                    CornerRadius="7" Padding="10,7" Margin="0,0,0,8">
-                                <StackPanel>
-                                    <TextBlock x:Name="ScanProgressText" Text="正在扫描目录..." Foreground="#E4E4E7"
-                                               FontSize="11.5" TextTrimming="CharacterEllipsis" Margin="0,0,0,5"/>
-                                    <ProgressBar IsIndeterminate="True" Height="3" Foreground="#3B82F6"
-                                                 Background="#2E2E36" BorderThickness="0"/>
-                                </StackPanel>
-                            </Border>
-
-                            <StackPanel x:Name="GlobalFilterBox" Grid.Row="4" Visibility="Collapsed" Margin="0,0,0,8">
-                                <ComboBox x:Name="StarFilterBox" SelectedIndex="0" SelectionChanged="FilterChanged" Margin="0,0,0,6">
+                        <!-- Row 3: 全局片段筛选 — 无外框，控件直接融入侧栏 -->
+                        <StackPanel x:Name="GlobalFilterBox" Grid.Row="3" Visibility="Collapsed" Margin="0,0,0,8">
+                                <ComboBox x:Name="StarFilterBox" SelectedIndex="0"
+                                          SelectionChanged="FilterChanged" Height="32" Margin="0,0,0,8"
+                                          FontSize="12" ToolTip="按星级筛选片段">
                                     <ComboBoxItem Content="全部星级" Tag="0"/>
                                     <ComboBoxItem Content="3 星及以上" Tag="3"/>
                                     <ComboBoxItem Content="4 星及以上" Tag="4"/>
                                     <ComboBoxItem Content="仅 5 星" Tag="5"/>
                                 </ComboBox>
-                                <WrapPanel x:Name="GlobalTagsFilterPanel"/>
-                            </StackPanel>
+                            <WrapPanel x:Name="GlobalTagsFilterPanel"/>
+                        </StackPanel>
 
-                            <ListBox x:Name="VideosList" Grid.Row="5" Background="Transparent" BorderThickness="0"
+                        <!-- Row 4: 素材列表 / 全局片段列表 -->
+                        <Grid Grid.Row="4">
+                            <ListBox x:Name="VideosList" Background="Transparent" BorderThickness="0"
                                      ItemContainerStyle="{StaticResource DarkCardItemStyle}"
                                      SelectionChanged="VideosList_SelectionChanged"
                                      ScrollViewer.VerticalScrollBarVisibility="Auto"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
-
-                            <ListBox x:Name="GlobalSegmentsList" Grid.Row="5" Visibility="Collapsed"
+                            <ListBox x:Name="GlobalSegmentsList" Visibility="Collapsed"
                                      Background="Transparent" BorderThickness="0"
                                      ItemContainerStyle="{StaticResource DarkCardItemStyle}"
                                      SelectionChanged="GlobalSegmentsList_SelectionChanged"
@@ -343,15 +343,23 @@
             </Border>
         </Grid>
 
-        <!-- Minimal Footer -->
+        <!-- Footer: status + scanning progress (moved here from left pane) + shortcuts -->
         <Border Grid.Row="2" Background="#0C0D10" BorderBrush="#1A1D24" BorderThickness="0,1,0,0" Padding="14,4">
             <DockPanel>
+                <TextBlock Text="Space 暂停   J / L 变速   I 入点 / O 出点   Esc 取消入点   1-5 打星   , / . 逐帧"
+                           Foreground="#6B7280" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center"
+                           DockPanel.Dock="Right" Margin="16,0,0,0"/>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Ellipse Width="6" Height="6" Fill="#A1A1AA" Margin="0,0,8,0"/>
-                    <TextBlock x:Name="StatusText" Text="就绪" Foreground="#A1A1AA" FontSize="11.5"/>
+                    <TextBlock x:Name="StatusText" Text="就绪" Foreground="#A1A1AA" FontSize="11.5" VerticalAlignment="Center"/>
+                    <StackPanel x:Name="ScanProgressBanner" Orientation="Horizontal" Visibility="Collapsed"
+                                VerticalAlignment="Center" Margin="14,0,0,0">
+                        <TextBlock x:Name="ScanProgressText" Text="正在扫描..." Foreground="#93C5FD"
+                                   FontSize="11" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <ProgressBar IsIndeterminate="True" Width="90" Height="3" Foreground="#3B82F6"
+                                     Background="#2E2E36" BorderThickness="0" VerticalAlignment="Center"/>
+                    </StackPanel>
                 </StackPanel>
-                <TextBlock Text="Space 暂停   J / L 变速   I 入点 / O 出点   Esc 取消入点   1-5 打星   , / . 逐帧"
-                           Foreground="#6B7280" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center"/>
             </DockPanel>
         </Border>
     </Grid>

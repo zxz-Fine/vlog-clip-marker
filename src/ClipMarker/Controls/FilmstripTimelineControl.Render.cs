@@ -71,8 +71,9 @@ public partial class FilmstripTimelineControl
 
         double x1 = Math.Clamp(active.StartMs / _durationMs * w, 0, w);
         double x2 = Math.Clamp(active.EndMs / _durationMs * w, 0, w);
-        if (x2 < x1 + 30) x2 = Math.Min(w, x1 + 30);
-        if (x2 - x1 < 30) x1 = Math.Max(0, x2 - 30);
+        // 高亮长度严格按片段真实时长比例绘制（最短 500ms 由数据层保证）；
+        // 仅保留 2px 最小可见宽度，避免极短片段完全看不见，绝不拉伸成固定宽度。
+        if (x2 - x1 < 2) x2 = Math.Min(w, x1 + 2);
 
         var dim = new SolidColorBrush(Color.FromArgb(145, 8, 10, 14));
         if (x1 > 0)
@@ -84,25 +85,16 @@ public partial class FilmstripTimelineControl
             FilmOverlayCanvas.Children.Add(rDim);
         }
 
+        // 仅保留时间段高亮（半透明蓝底），去掉硬边框与把手，避免遮挡胶片画面。
+        // 区间微调仍可通过下方轨道上的左右把手完成。
         var frame = new Border
         {
             Width = Math.Max(30, x2 - x1), Height = h,
-            BorderBrush = AmberBrush, BorderThickness = new Thickness(0, 3, 0, 3),
-            Background = new SolidColorBrush(Color.FromArgb(28, 59, 130, 246)),
+            Background = new SolidColorBrush(Color.FromArgb(38, 59, 130, 246)),
             CornerRadius = new CornerRadius(6), IsHitTestVisible = false
         };
         Canvas.SetLeft(frame, x1);
         FilmOverlayCanvas.Children.Add(frame);
-
-        var leftH = BuildGrabHandle(14, h, AmberBrush, new CornerRadius(6, 0, 0, 6));
-        AttachHandleStart(leftH, active, DragMode.LeftHandle);
-        Canvas.SetLeft(leftH, x1);
-        FilmOverlayCanvas.Children.Add(leftH);
-
-        var rightH = BuildGrabHandle(14, h, AmberBrush, new CornerRadius(0, 6, 6, 0));
-        AttachHandleStart(rightH, active, DragMode.RightHandle);
-        Canvas.SetLeft(rightH, Math.Max(x1 + 14, x2 - 14));
-        FilmOverlayCanvas.Children.Add(rightH);
     }
 
     private void UpdatePlayhead()

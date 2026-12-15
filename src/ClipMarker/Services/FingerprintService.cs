@@ -5,7 +5,7 @@ namespace ClipMarker.Services;
 
 public static class FingerprintService
 {
-    private const int SampleSize = 65536; // 64 KB head + 64 KB tail
+    private const int SampleSize = 65536; // 64 KB per sample point
 
     public static string Compute(string filePath)
     {
@@ -16,11 +16,19 @@ public static class FingerprintService
         using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         sha.AppendData(BitConverter.GetBytes(length));
 
-        using var fs = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 65536);
+        using var fs = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, SampleSize);
         var buffer = new byte[SampleSize];
 
         int headRead = fs.Read(buffer, 0, (int)Math.Min(SampleSize, length));
         if (headRead > 0) sha.AppendData(buffer, 0, headRead);
+
+        // Bug7: 中段采样，降低同规格空镜/纯黑片段的首尾碰撞概率
+        if (length > SampleSize * 2)
+        {
+            fs.Seek(length / 2, SeekOrigin.Begin);
+            int midRead = fs.Read(buffer, 0, SampleSize);
+            if (midRead > 0) sha.AppendData(buffer, 0, midRead);
+        }
 
         if (length > SampleSize)
         {

@@ -60,12 +60,31 @@ public sealed partial class DatabaseService
     {
         using var conn = Open();
         using var find = conn.CreateCommand();
-        find.CommandText = "SELECT id FROM video WHERE path = $p OR (fingerprint != '' AND fingerprint = $fp) LIMIT 1;";
+        // Bug7: 同时取回 path，用于区分「同路径」与「指纹相同但路径不同」两种情况
+        find.CommandText = "SELECT id, path FROM video WHERE path = $p OR (fingerprint != '' AND fingerprint = $fp) LIMIT 1;";
         find.Parameters.AddWithValue("$p", v.Path);
         find.Parameters.AddWithValue("$fp", v.Fingerprint);
-        var existing = find.ExecuteScalar();
+        long? existingId = null;
+        string? existingPath = null;
+        using (var r = find.ExecuteReader())
+        {
+            if (r.Read())
+            {
+                existingId = r.GetInt64(0);
+                existingPath = r.GetString(1);
+            }
+        }
 
-        if (existing is long id)
+        // Bug7: 指纹命中但路径不同——只有旧路径文件已不存在（移动/改名/换盘符）才视为同一视频重连；
+        // 若旧路径仍存在，说明是两个真实副本，不能覆盖旧 path，否则旧视频的标记会被劫持到新文件。
+        bool pathMatched = existingPath != null &&
+            string.Equals(existingPath, v.Path, StringComparison.OrdinalIgnoreCase);
+        bool fingerprintOnlyMatch = existingId.HasValue && !pathMatched;
+        bool shouldReconnect = fingerprintOnlyMatch && !string.IsNullOrEmpty(existingPath) && !File.Exists(existingPath);
+        if (fingerprintOnlyMatch && !shouldReconnect)
+            existingId = null; // 当作新文件插入，保留旧记录不动
+
+        if (existingId is long id)
         {
             using var upd = conn.CreateCommand();
             upd.CommandText = """

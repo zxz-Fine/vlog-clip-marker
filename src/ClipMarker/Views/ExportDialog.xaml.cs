@@ -22,7 +22,7 @@ public partial class ExportDialog : FluentWindow
         _exportService = exportService;
         _settings = settings;
 
-        SummaryText.Text = $"待导出片段：{_segments.Count} 个（无损流复制，自动过滤相机非视音频流）";
+        SummaryText.Text = $"待导出片段：{_segments.Count} 个（无损流复制，起点对齐关键帧可能有数秒误差；自动过滤相机非视音频流）";
         OutputDirBox.Text = string.IsNullOrWhiteSpace(_settings.LastExportDirectory)
             ? @"D:\Fine\vlog-clip-marker\exports"
             : _settings.LastExportDirectory;

@@ -92,6 +92,22 @@ public sealed partial class DatabaseService
         SeedDefaultPresetTags(conn);
     }
 
+    /// <summary>
+    /// 将当前数据库完整迁移到新目录。使用 SQLite 备份 API，能正确处理 WAL 中未 checkpoint 的数据。
+    /// </summary>
+    public void MigrateTo(string newDataDirectory)
+    {
+        if (string.IsNullOrWhiteSpace(newDataDirectory)) return;
+        Directory.CreateDirectory(newDataDirectory);
+        var dest = Path.Combine(newDataDirectory, "clipmarker.db");
+        if (string.Equals(Path.GetFullPath(dest), Path.GetFullPath(_dbPath), StringComparison.OrdinalIgnoreCase))
+            return;
+        using var src = Open();
+        using var dst = new SqliteConnection($"Data Source={dest}");
+        dst.Open();
+        src.BackupDatabase(dst);
+    }
+
     public void BackupTo(string backupDir)
     {
         try

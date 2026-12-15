@@ -50,7 +50,7 @@ public partial class MainWindow
     {
         var name = CustomTagBox.Text.Trim();
         if (_currentSegment == null || string.IsNullOrEmpty(name)) return;
-        var tag = _db.GetOrCreateTag(name, isPreset: true);
+        var tag = _db.GetOrCreateTag(name, isPreset: false);
         var ids = _currentSegment.Tags.Select(t => t.Id).ToList();
         if (!ids.Contains(tag.Id)) ids.Add(tag.Id);
         _db.SetSegmentTags(_currentSegment.Id, ids, _currentSegment.PrimaryTagId ?? tag.Id);
@@ -61,10 +61,12 @@ public partial class MainWindow
 
     private void NoteBox_LostFocus(object sender, RoutedEventArgs e)
     {
-        if (_currentSegment == null) return;
-        _db.UpdateSegment(_currentSegment.Id, _currentSegment.StartMs, _currentSegment.EndMs,
-            _currentSegment.Star, _currentSegment.PrimaryTagId, NoteBox.Text);
-        RefreshCurrentVideoSegments(_currentSegment.Id);
+        if (_suppressNoteSave || !_noteOwnerSegmentId.HasValue) return;
+        var ownerId = _noteOwnerSegmentId.Value;
+        _db.UpdateSegmentNote(ownerId, NoteBox.Text);
+        // 仅当备注归属片段仍是当前选中片段时刷新，避免切换后把视图拽回旧片段
+        if (_currentSegment?.Id == ownerId) RefreshCurrentVideoSegments(ownerId);
+        else RefreshGlobalSegments();
     }
 
     private void DeleteSegment_Click(object sender, RoutedEventArgs e)

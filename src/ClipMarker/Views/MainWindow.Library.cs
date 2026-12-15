@@ -23,19 +23,28 @@ public partial class MainWindow
     private void RefreshRoots()
     {
         RootsCombo.Items.Clear();
-        RootsCombo.Items.Add(new ComboBoxItem { Content = "全部素材目录", Tag = (long?)null });
+        RootsCombo.Items.Add(new ComboBoxItem { Content = NoWrapText("全部素材目录"), Tag = (long?)null });
         foreach (var r in _db.GetRoots())
-            RootsCombo.Items.Add(new ComboBoxItem { Content = r.Label, ToolTip = r.Path, Tag = (long?)r.Id });
+            RootsCombo.Items.Add(new ComboBoxItem { Content = NoWrapText(r.Label), ToolTip = r.Path, Tag = (long?)r.Id });
         if (RootsCombo.Items.Count > 0) RootsCombo.SelectedIndex = 0;
     }
+
+    // ComboBoxItem 用纯字符串 Content 时，其内部 ContentPresenter 生成的 TextBlock 会裁字。
+    // 改用显式 TextBlock + TextTrimming=NoWrap，确保选中项文字完整显示。
+    private static TextBlock NoWrapText(string text) => new()
+    {
+        Text = text, TextTrimming = TextTrimming.None, TextAlignment = TextAlignment.Left,
+        VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left
+    };
 
     private void SwitchToVideosTab_Click(object sender, RoutedEventArgs e)
     {
         _isGlobalTab = false;
-        LeftPaneTitle.Text = "素材库";
         VideosList.Visibility = Visibility.Visible;
         GlobalSegmentsList.Visibility = Visibility.Collapsed;
         GlobalFilterBox.Visibility = Visibility.Collapsed;
+        DirRow.Visibility = Visibility.Visible;          // 素材库：显示目录行
+        UnreviewedOnlyCheck.Visibility = Visibility.Visible; // 素材库：显示"仅未审"
         RootsCombo.Visibility = Visibility.Visible;
         TabVideosBtn.Style = (Style)FindResource("LimeActionBtn");
         TabGlobalBtn.Style = (Style)FindResource("GhostBtn");
@@ -44,10 +53,11 @@ public partial class MainWindow
     private void SwitchToGlobalTab_Click(object sender, RoutedEventArgs e)
     {
         _isGlobalTab = true;
-        LeftPaneTitle.Text = "全局片段检索";
         VideosList.Visibility = Visibility.Collapsed;
         GlobalSegmentsList.Visibility = Visibility.Visible;
         GlobalFilterBox.Visibility = Visibility.Visible;
+        DirRow.Visibility = Visibility.Collapsed;             // 全局片段：隐藏目录行
+        UnreviewedOnlyCheck.Visibility = Visibility.Collapsed; // 全局片段：隐藏"仅未审"
         RootsCombo.Visibility = Visibility.Collapsed;
         TabGlobalBtn.Style = (Style)FindResource("LimeActionBtn");
         TabVideosBtn.Style = (Style)FindResource("GhostBtn");
@@ -58,9 +68,10 @@ public partial class MainWindow
     {
         var tags = _db.GetAllTags();
         GlobalTagsFilterPanel.Children.Clear();
-        AddGlobalFilterPill("全部", null);
-        foreach (var t in tags.Take(12))
-            AddGlobalFilterPill($"{t.Name} {t.UsageCount}", t.Id);
+        AddGlobalFilterPill("全部", null, null);
+        // 只显示有使用量的标签，避免一堆 0 计数 pill 撑满窄栏
+        foreach (var t in tags.Where(x => x.UsageCount > 0).Take(10))
+            AddGlobalFilterPill(t.Name, t.Id, t.UsageCount);
 
         PresetTagsPanel.Children.Clear();
         foreach (var t in tags.Where(x => x.IsPreset).Take(12))
@@ -77,14 +88,43 @@ public partial class MainWindow
         }
     }
 
-    private void AddGlobalFilterPill(string text, long? tagId)
+    private void AddGlobalFilterPill(string name, long? tagId, int? usageCount)
     {
         bool active = _selectedFilterTagId == tagId;
+
+        // 名称与数字分列：名称左对齐、数字右对齐且占固定宽度，使一行内各 pill 边缘整齐
+        var content = new System.Windows.Controls.Grid { MinWidth = 44 };
+        content.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        if (usageCount.HasValue)
+            content.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(16) });
+
+        var nameText = new TextBlock
+        {
+            Text = name, FontSize = 11, VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        };
+        System.Windows.Controls.Grid.SetColumn(nameText, 0);
+        content.Children.Add(nameText);
+
+        if (usageCount.HasValue)
+        {
+            var countText = new TextBlock
+            {
+                Text = usageCount.Value.ToString(), FontSize = 10,
+                Foreground = new SolidColorBrush(Color.FromRgb(138, 146, 160)),
+                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(4, 0, 0, 0)
+            };
+            System.Windows.Controls.Grid.SetColumn(countText, 1);
+            content.Children.Add(countText);
+        }
+
         var btn = new Button
         {
-            Content = text, Tag = tagId,
+            Content = content, Tag = tagId,
             Style = (Style)FindResource(active ? "AccentBlueBtn" : "StudioBtn"),
-            Margin = new Thickness(0, 0, 4, 4), Padding = new Thickness(8, 3, 8, 3), FontSize = 11
+            Margin = new Thickness(0, 0, 4, 4), Padding = new Thickness(7, 3, 7, 3), FontSize = 11,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch
         };
         btn.Click += (_, _) =>
         {
@@ -100,9 +140,24 @@ public partial class MainWindow
     {
         bool? revFilter = UnreviewedOnlyCheck.IsChecked == true ? false : null;
         var list = _db.GetVideos(_selectedRootId, SearchBox.Text, revFilter, false);
-        VideosList.Items.Clear();
-        foreach (var v in list)
-            VideosList.Items.Add(new ListBoxItem { Content = BuildCleanVerticalVideoCard(v), Tag = v });
+
+        // Bug10: 扫描期间重建列表时保留选中项，避免高亮丢失与误触发 OpenVideo
+        string? selectedPath = (VideosList.SelectedItem as ListBoxItem)?.Tag is VideoItem sel ? sel.Path : null;
+        _suppressVideoSelection = true;
+        try
+        {
+            VideosList.Items.Clear();
+            ListBoxItem? restore = null;
+            foreach (var v in list)
+            {
+                var item = new ListBoxItem { Content = BuildCleanVerticalVideoCard(v), Tag = v };
+                VideosList.Items.Add(item);
+                if (selectedPath != null && string.Equals(v.Path, selectedPath, StringComparison.OrdinalIgnoreCase))
+                    restore = item;
+            }
+            if (restore != null) VideosList.SelectedItem = restore;
+        }
+        finally { _suppressVideoSelection = false; }
     }
 
     /// <summary>
@@ -258,6 +313,7 @@ public partial class MainWindow
 
     private void VideosList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        if (_suppressVideoSelection) return;
         if (VideosList.SelectedItem is ListBoxItem { Tag: VideoItem v }) OpenVideo(v, -1);
     }
 

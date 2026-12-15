@@ -21,6 +21,12 @@ public sealed partial class MpvPlayerHost
             _pendingSeekMs = startMs;
             CurrentTimeSec = startMs > 0 ? startMs / 1000.0 : 0;
             DurationSec = 0; // Reset immediately so old video duration never leaks into new timeline
+            // Bug2: 将起点作为 mpv 原生 start 属性入队，紧邻 loadfile，使 seek 成为加载的一部分。
+            // 命令队列 FIFO，多次切换时每次 start 都与其 loadfile 相邻配对，不会被后续请求的 start 污染。
+            var startSec = startMs > 0
+                ? (startMs / 1000.0).ToString("F3", CultureInfo.InvariantCulture)
+                : "0";
+            LibMpv.CommandAsync(_mpv, "set_property", "start", startSec);
             LibMpv.CommandAsync(_mpv, "loadfile", path, "replace");
             int flag = 0;
             LibMpv.mpv_set_property_async(_mpv, 0, "pause", LibMpv.MpvFormatFlag, ref flag);
@@ -119,12 +125,8 @@ public sealed partial class MpvPlayerHost
 
                 if (ev.EventId == LibMpv.MpvEventFileLoaded)
                 {
-                    if (_pendingSeekMs > 0)
-                    {
-                        var sec = _pendingSeekMs / 1000.0;
-                        _pendingSeekMs = -1;
-                        SeekAbsolute(sec);
-                    }
+                    // Bug2: seek 已由 LoadFile 中入队的 start 属性完成，此处仅通知，不再二次 seek。
+                    // 原先基于单值 _pendingSeekMs 的二次 seek 会把后一次切换的目标应用到先加载的视频上。
                     FileLoaded?.Invoke();
                 }
                 else if (ev.EventId == LibMpv.MpvEventPropertyChange && ev.Data != IntPtr.Zero)
@@ -163,6 +165,7 @@ public sealed partial class MpvPlayerHost
                 _mpv = IntPtr.Zero;
             }
         }
+        // 若 init 线程仍在加载 DLL（_mpv 尚未发布），它会检测 _disposed 自行销毁，此处无需等待
         if (hwnd.Handle != IntPtr.Zero) DestroyWindow(hwnd.Handle);
     }
 }
