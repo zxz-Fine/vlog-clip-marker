@@ -11,7 +11,10 @@ libs/*.7z
 libs/*.zip
 
 # Local user data, DB, settings, exports & docs excluded from repo
-data/
+/data/
+*.db
+*.db-shm
+*.db-wal
 exports/
 settings.json
 需求文档.md
